@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎾 たけちゃんのテニス成長ダイアリー v3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Oswald:wght@400;600;700&display=swap');
+
+:root {
+  --court: #1a3a18;
+  --ball: #c8d951;
+  --ball-glow: rgba(200,217,81,0.35);
+  --white: #f0f0e8;
+  --dark: #0a120a;
+  --mid: #141f13;
+  --card: rgba(255,255,255,0.04);
+  --border: rgba(200,217,81,0.18);
+  --win: #00d4aa;
+  --lose: #ff5555;
+  --accent: #ff6b35;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--dark);
+  color: var(--white);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  min-height: 100vh;
+}
+
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    linear-gradient(rgba(200,217,81,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,217,81,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events:none; z-index:0;
+}
+
+.app { max-width:860px; margin:0 auto; padding:16px; position:relative; z-index:1; }
+
+header {
+  display:flex; align-items:center; gap:14px;
+  padding:20px 0 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom:18px;
+}
+
+.logo {
+  width:48px; height:48px;
+  background: radial-gradient(circle at 38% 35%, #dce866, #a0b020);
+  border-radius:50%;
+  box-shadow: 0 0 24px var(--ball-glow);
+  flex-shrink:0;
+  position:relative;
+  animation: spin-slow 8s linear infinite;
+}
+.logo::after {
+  content:'';
+  position:absolute; top:14px; left:3px; right:3px; height:20px;
+  border-top: 2px solid rgba(255,255,255,0.45);
+  border-radius: 50% 50% 0 0;
+}
+@keyframes spin-slow { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+.header-text h1 {
+  font-family:'Oswald',sans-serif;
+  font-size:1.4rem; font-weight:700;
+  color:var(--ball); letter-spacing:0.06em;
+}
+.header-text p {
+  font-size:0.7rem; color:rgba(240,240,232,0.4);
+  letter-spacing:0.12em; margin-top:2px;
+}
+
+.save-notice {
+  background: rgba(255,107,53,0.12);
+  border: 1px solid rgba(255,107,53,0.3);
+  border-radius:8px; padding:8px 12px;
+  font-size:0.75rem; color:rgba(255,200,150,0.9);
+  margin-bottom:14px;
+  display:flex; align-items:center; gap:8px;
+}
+
+.tabs {
+  display:flex; gap:3px;
+  background:var(--mid);
+  border:1px solid var(--border);
+  border-radius:10px; padding:3px;
+  margin-bottom:18px;
+}
+.tab {
+  flex:1; padding:9px 6px;
+  border:none; background:transparent;
+  color:rgba(240,240,232,0.45);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.75rem; font-weight:700;
+  cursor:pointer; border-radius:7px;
+  transition:all 0.2s; letter-spacing:0.04em;
+}
+.tab.active { background:var(--ball); color:var(--dark); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+.record-toggle {
+  display:flex; gap:8px; margin-bottom:16px;
+}
+.rec-type-btn {
+  flex:1; padding:12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:transparent;
+  color:rgba(240,240,232,0.5);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.9rem; font-weight:700;
+  cursor:pointer; transition:all 0.2s;
+  min-height:44px;
+}
+.rec-type-btn.active { background:var(--ball); color:var(--dark); border-color:var(--ball); }
+
+.card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px; padding:18px;
+  margin-bottom:14px;
+  backdrop-filter:blur(8px);
+}
+.card-title {
+  font-family:'Oswald',sans-serif;
+  font-size:0.95rem; color:var(--ball);
+  letter-spacing:0.08em; margin-bottom:14px;
+  display:flex; align-items:center; gap:7px;
+}
+
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-group.full { grid-column:1/-1; }
+
+label { font-size:0.72rem; color:rgba(240,240,232,0.55); letter-spacing:0.08em; font-weight:700; }
+
+input, select, textarea {
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(200,217,81,0.18);
+  border-radius:7px; padding:9px 11px;
+  color:var(--white);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.88rem; outline:none;
+  transition:border-color 0.2s;
+  -webkit-appearance:none;
+}
+input:focus, select:focus, textarea:focus { border-color:var(--ball); }
+select option { background:var(--mid); }
+textarea { resize:vertical; min-height:72px; }
+
+.quick-btns { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.quick-btn {
+  padding:4px 10px; border-radius:20px;
+  background:rgba(200,217,81,0.1);
+  border:1px solid rgba(200,217,81,0.2);
+  color:var(--ball); font-size:0.72rem;
+  cursor:pointer; transition:all 0.15s;
+  font-family:'Zen Kaku Gothic New',sans-serif;
+}
+.quick-btn:hover { background:rgba(200,217,81,0.2); }
+
+.coach-tip {
+  font-size:0.72rem;
+  color:rgba(200,217,81,0.6);
+  margin-top:4px; font-style:italic;
+}
+
+.section-sub {
+  font-family:'Oswald',sans-serif;
+  font-size:0.82rem; color:rgba(200,217,81,0.65);
+  letter-spacing:0.08em;
+  margin:10px 0 8px;
+  padding-top:10px;
+  border-top:1px solid rgba(200,217,81,0.1);
+}
+
+.collapsible-toggle {
+  width:100%;
+  background:rgba(200,217,81,0.05);
+  border:1px dashed rgba(200,217,81,0.2);
+  border-radius:7px; padding:8px 12px;
+  color:rgba(240,240,232,0.5);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.78rem; cursor:pointer;
+  text-align:left; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:44px;
+}
+.collapsible-toggle:hover { color:var(--ball); border-color:rgba(200,217,81,0.4); }
+.collapsible-body { display:none; }
+.collapsible-body.open { display:block; margin-top:10px; }
+
+.btn {
+  width:100%; padding:13px;
+  border:none; border-radius:9px;
+  font-family:'Oswald',sans-serif;
+  font-size:0.95rem; font-weight:600;
+  letter-spacing:0.1em; cursor:pointer;
+  transition:all 0.2s; margin-top:8px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px;
+}
+.btn-primary { background:var(--ball); color:var(--dark); }
+.btn-primary:hover { filter:brightness(1.1); transform:translateY(-1px); box-shadow:0 6px 20px var(--ball-glow); }
+.btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+.btn-teal { background:var(--win); color:var(--dark); }
+.btn-red { background:var(--lose); color:white; }
+.btn-ghost {
+  background:transparent;
+  border:1px solid var(--border);
+  color:rgba(240,240,232,0.7);
+}
+.btn-ghost:hover { border-color:var(--ball); color:var(--ball); }
+.btn-half { width:calc(50% - 4px); }
+
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.stat-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:14px; text-align:center;
+}
+.stat-num {
+  font-family:'Oswald',sans-serif; font-size:1.8rem;
+  font-weight:700; color:var(--ball); line-height:1;
+}
+.stat-lbl { font-size:0.68rem; color:rgba(240,240,232,0.45); margin-top:3px; letter-spacing:0.08em; }
+.stat-num.win-color { color:var(--win); }
+
+.chart-wrap { position:relative; height:200px; margin-bottom:12px; }
+
+.match-item {
+  display:flex; align-items:center; gap:11px;
+  padding:11px; background:rgba(255,255,255,0.025);
+  border-radius:9px; margin-bottom:7px;
+  border-left:3px solid transparent;
+}
+.match-item.win { border-left-color:var(--win); }
+.match-item.lose { border-left-color:var(--lose); }
+.match-item.practice { border-left-color:rgba(200,217,81,0.35); }
+.match-result-badge {
+  font-family:'Oswald',sans-serif; font-size:1rem; font-weight:700;
+  min-width:24px; text-align:center;
+}
+.win .match-result-badge { color:var(--win); }
+.lose .match-result-badge { color:var(--lose); }
+.match-info { flex:1; min-width:0; }
+.match-title { font-size:0.82rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.match-meta { font-size:0.7rem; color:rgba(240,240,232,0.45); margin-top:2px; }
+.match-cond {
+  font-size:0.7rem; padding:2px 8px;
+  border-radius:10px; white-space:nowrap;
+}
+.cond-good { background:rgba(0,212,170,0.15); color:var(--win); }
+.cond-bad { background:rgba(255,85,85,0.15); color:var(--lose); }
+.cond-mid { background:rgba(200,217,81,0.15); color:var(--ball); }
+
+tag { display:inline-block; background:rgba(200,217,81,0.12); color:var(--ball); border-radius:4px; padding:1px 7px; font-size:0.68rem; font-weight:700; }
+
+.ai-box {
+  background:rgba(0,0,0,0.35);
+  border:1px solid var(--border);
+  border-radius:10px; padding:14px;
+  font-size:0.88rem; line-height:1.75;
+  white-space:pre-wrap; min-height:100px;
+  color:var(--white); margin-bottom:10px;
+}
+.ai-loading {
+  display:flex; align-items:center; gap:10px;
+  color:rgba(240,240,232,0.5); font-size:0.85rem;
+  padding:16px 0;
+}
+.ai-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--ball); animation:pulse 1s ease-in-out infinite;
+}
+.ai-dot:nth-child(2) { animation-delay:.2s; }
+.ai-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+.insight-card {
+  background:rgba(200,217,81,0.07);
+  border:1px solid rgba(200,217,81,0.18);
+  border-radius:10px; padding:14px;
+  margin-bottom:10px;
+}
+.insight-label {
+  font-size:0.68rem; color:var(--ball);
+  letter-spacing:0.1em; font-family:'Oswald',sans-serif;
+  margin-bottom:7px;
+}
+.insight-text { font-size:0.84rem; line-height:1.65; color:rgba(240,240,232,0.88); }
+
+.action-check-wrap {
+  background:rgba(255,107,53,0.07);
+  border:1px solid rgba(255,107,53,0.2);
+  border-radius:10px; padding:14px;
+  margin-bottom:14px;
+}
+.action-check-title {
+  font-size:0.78rem; color:var(--accent);
+  font-weight:700; margin-bottom:10px;
+}
+.action-check-q { font-size:0.84rem; margin-bottom:10px; color:rgba(240,240,232,0.75); }
+.action-check-btns { display:flex; gap:8px; flex-wrap:wrap; }
+.action-check-btn {
+  padding:7px 14px; border-radius:20px;
+  border:1px solid rgba(255,107,53,0.3);
+  background:transparent;
+  color:rgba(240,240,232,0.6);
+  font-size:0.78rem; cursor:pointer;
+  transition:all 0.15s;
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  min-height:36px;
+}
+.action-check-btn:hover { border-color:var(--accent); color:var(--accent); }
+.action-check-btn.selected { background:rgba(255,107,53,0.2); border-color:var(--accent); color:var(--accent); }
+
+.empty { text-align:center; padding:32px; color:rgba(240,240,232,0.3); font-size:0.85rem; }
+
+/* ── COACH MODE ── */
+.coach-mode-cards {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;
+}
+.coach-mode-card {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px; padding:16px;
+  cursor:pointer; transition:all 0.2s;
+  text-align:left;
+}
+.coach-mode-card:hover { border-color:var(--ball); background:rgba(200,217,81,0.06); transform:translateY(-1px); }
+.coach-mode-icon { font-size:1.6rem; margin-bottom:7px; }
+.coach-mode-label {
+  font-family:'Oswald',sans-serif;
+  font-size:0.88rem; color:var(--ball);
+  letter-spacing:0.06em; margin-bottom:4px;
+}
+.coach-mode-desc { font-size:0.72rem; color:rgba(240,240,232,0.45); line-height:1.45; }
+
+.coach-chat-area {
+  display:none;
+  flex-direction:column;
+  height: calc(100vh - 280px);
+  min-height: 360px;
+  max-height: 560px;
+}
+.coach-chat-area.active { display:flex; }
+
+.chat-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:10px;
+}
+.chat-mode-badge {
+  font-family:'Oswald',sans-serif;
+  font-size:0.8rem; color:var(--ball);
+  background:rgba(200,217,81,0.1);
+  border:1px solid rgba(200,217,81,0.2);
+  border-radius:20px; padding:4px 12px;
+  letter-spacing:0.06em;
+}
+.chat-reset-btn {
+  padding:5px 12px; border-radius:20px;
+  background:transparent;
+  border:1px solid rgba(240,240,232,0.15);
+  color:rgba(240,240,232,0.4);
+  font-size:0.72rem; cursor:pointer;
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  transition:all 0.15s;
+}
+.chat-reset-btn:hover { border-color:var(--lose); color:var(--lose); }
+
+.chat-messages {
+  flex:1; overflow-y:auto;
+  padding:14px;
+  background:rgba(0,0,0,0.2);
+  border:1px solid var(--border);
+  border-radius:12px 12px 0 0;
+  scroll-behavior:smooth;
+}
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-track { background:transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background:rgba(200,217,81,0.2); border-radius:2px; }
+
+.chat-msg { display:flex; gap:8px; margin-bottom:14px; }
+.chat-msg.coach { justify-content:flex-start; }
+.chat-msg.player { justify-content:flex-end; }
+
+.coach-avatar {
+  width:28px; height:28px; border-radius:50%; flex-shrink:0;
+  background: radial-gradient(circle at 38% 35%, #dce866, #a0b020);
+  box-shadow:0 0 8px var(--ball-glow);
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.7rem; font-weight:700; color:var(--dark);
+  margin-top:2px;
+}
+.chat-bubble {
+  max-width:78%;
+  padding:10px 13px;
+  border-radius:12px;
+  font-size:0.84rem;
+  line-height:1.65;
+}
+.chat-msg.coach .chat-bubble {
+  background:rgba(200,217,81,0.09);
+  border:1px solid rgba(200,217,81,0.18);
+  color:rgba(240,240,232,0.9);
+  border-radius:4px 12px 12px 12px;
+}
+.chat-msg.player .chat-bubble {
+  background:rgba(255,255,255,0.92);
+  color:#1a1a1a;
+  border-radius:12px 4px 12px 12px;
+  font-weight:500;
+}
+.chat-typing {
+  display:flex; gap:4px; align-items:center; padding:4px 2px;
+}
+.chat-typing-dot {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--ball); animation:pulse 1s ease-in-out infinite;
+}
+.chat-typing-dot:nth-child(2) { animation-delay:.2s; }
+.chat-typing-dot:nth-child(3) { animation-delay:.4s; }
+
+.chat-input-area {
+  display:flex; gap:8px;
+  padding:10px;
+  background:rgba(0,0,0,0.25);
+  border:1px solid var(--border);
+  border-top:none;
+  border-radius:0 0 12px 12px;
+}
+.chat-input {
+  flex:1; resize:none; min-height:42px; max-height:100px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(200,217,81,0.18);
+  border-radius:8px; padding:9px 11px;
+  color:var(--white);
+  font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.85rem; outline:none;
+  transition:border-color 0.2s; line-height:1.5;
+}
+.chat-input:focus { border-color:var(--ball); }
+.chat-send-btn {
+  padding:9px 16px; border:none;
+  border-radius:8px;
+  background:var(--ball); color:var(--dark);
+  font-family:'Oswald',sans-serif;
+  font-size:0.85rem; font-weight:600;
+  cursor:pointer; transition:all 0.2s;
+  align-self:flex-end;
+  min-height:42px;
+}
+.chat-send-btn:hover { filter:brightness(1.1); }
+.chat-send-btn:disabled { opacity:0.45; cursor:not-allowed; }
+
+.chat-summary-btn {
+  width:100%; margin-top:10px; padding:10px;
+  border:1px dashed rgba(0,212,170,0.35);
+  border-radius:9px; background:rgba(0,212,170,0.06);
+  color:var(--win); font-family:'Zen Kaku Gothic New',sans-serif;
+  font-size:0.82rem; cursor:pointer; transition:all 0.2s;
+  display:none;
+}
+.chat-summary-btn:hover { background:rgba(0,212,170,0.12); }
+.chat-summary-btn.visible { display:block; }
+
+@media(max-width:520px) {
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+  .form-grid { grid-template-columns:1fr; }
+  .btn-half { width:100%; }
+  .coach-mode-cards { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo"></div>
+  <div class="header-text">
+    <h1>テニス成長ダイアリー</h1>
+    <p>たけちゃん専用 — WILSON CLASH V3 — v3.0</p>
+  </div>
+</header>
+
+<div class="save-notice">
+  ⚠️ データはこのブラウザに保存されます。消えるのを防ぐには「データ」タブでJSONバックアップを！
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('record',this)">📝 記録</button>
+  <button class="tab" onclick="switchTab('analysis',this)">📊 分析</button>
+  <button class="tab" onclick="switchTab('post',this)">✍️ 発信</button>
+  <button class="tab" onclick="switchTab('health',this)">💪 健康</button>
+  <button class="tab" onclick="switchTab('coach',this)">🎾 コーチ</button>
+  <button class="tab" onclick="switchTab('data',this)">💾 データ</button>
+</div>
+
+<!-- ═══ 記録タブ ═══ -->
+<div id="tab-record" class="tab-content active">
+
+  <div class="record-toggle">
+    <button class="rec-type-btn active" id="btn-match-type" onclick="switchRecordType('match')">🏆 試合</button>
+    <button class="rec-type-btn" id="btn-practice-type" onclick="switchRecordType('practice')">🎾 練習</button>
+  </div>
+
+  <!-- 試合フォーム -->
+  <div id="form-match" class="card">
+    <div class="card-title">🏆 試合を記録する</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>日付</label>
+        <input type="date" id="r-date">
+      </div>
+      <div class="form-group">
+        <label>形式</label>
+        <select id="r-type">
+          <option>シングルス</option>
+          <option>ダブルス</option>
+          <option>練習試合</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>大会名</label>
+        <input type="text" id="r-name" placeholder="SHIN CUP / KPI CUP / 大田区シングルス など">
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="fill('r-name','SHIN CUP')">SHIN CUP</button>
+          <button class="quick-btn" onclick="fill('r-name','KPI CUP')">KPI CUP</button>
+          <button class="quick-btn" onclick="fill('r-name','大田区シングルス')">大田区</button>
+          <button class="quick-btn" onclick="fill('r-name','実業団')">実業団</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>レベル</label>
+        <select id="r-level">
+          <option>Lv.3〜4（初級）</option>
+          <option>Lv.5〜6（中級）</option>
+          <option>Lv.6〜7（中上級）</option>
+          <option>実業団</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>サーフェス</label>
+        <select id="r-surface">
+          <option>オムニ</option>
+          <option>ハード</option>
+          <option>クレー</option>
+          <option>カーペット</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>スコア（例: 6-3 4-6 [10-7]）タイブレーク対応</label>
+        <input type="text" id="r-score" placeholder="6-3 4-6 [10-7]">
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="fill('r-score','6-0')">6-0</button>
+          <button class="quick-btn" onclick="fill('r-score','6-1')">6-1</button>
+          <button class="quick-btn" onclick="fill('r-score','6-2')">6-2</button>
+          <button class="quick-btn" onclick="fill('r-score','6-3')">6-3</button>
+          <button class="quick-btn" onclick="fill('r-score','6-4')">6-4</button>
+          <button class="quick-btn" onclick="fill('r-score','7-5')">7-5</button>
+          <button class="quick-btn" onclick="fill('r-score','7-6')">7-6</button>
+        </div>
+      </div>
+
+      <!-- 相手情報 -->
+      <div class="form-group full">
+        <div class="section-sub">⚔️ 相手情報</div>
+      </div>
+      <div class="form-group">
+        <label>相手のプレースタイル</label>
+        <select id="r-opp-style">
+          <option value="ベースライナー">ベースライナー</option>
+          <option value="オールラウンド">オールラウンド</option>
+          <option value="ネットプレーヤー">ネットプレーヤー</option>
+          <option value="不明">不明</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>相手のレベル感</label>
+        <select id="r-opp-level">
+          <option value="同レベル">同レベル</option>
+          <option value="格上">格上</option>
+          <option value="格下">格下</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>相手の特徴メモ（任意）</label>
+        <input type="text" id="r-opp-weakness" placeholder="バックが弱い、サーブ強い、ネット多い など">
+      </div>
+
+      <!-- 振り返り -->
+      <div class="form-group full">
+        <div class="section-sub">📝 振り返り</div>
+      </div>
+      <div class="form-group full">
+        <label>良かったこと</label>
+        <textarea id="r-good" placeholder="サーブのコースを打ち分けられた、前でのプレーが決まった..."></textarea>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="append('r-good','サーブのコース打ち分け ')">サーブコース</button>
+          <button class="quick-btn" onclick="append('r-good','前でのプレーが強かった ')">前のプレー</button>
+          <button class="quick-btn" onclick="append('r-good','メンタル安定 ')">メンタル安定</button>
+          <button class="quick-btn" onclick="append('r-good','逆転できた ')">逆転</button>
+          <button class="quick-btn" onclick="append('r-good','スマッシュ決まった ')">スマッシュ</button>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>課題・改善点</label>
+        <textarea id="r-bad" placeholder="序盤に主導権を握れなかった、アドサイドのリターン..."></textarea>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="append('r-bad','序盤の主導権 ')">序盤</button>
+          <button class="quick-btn" onclick="append('r-bad','サーブのコース一定 ')">サーブ単調</button>
+          <button class="quick-btn" onclick="append('r-bad','アドサイドのリターン ')">アドリターン</button>
+          <button class="quick-btn" onclick="append('r-bad','スマッシュミス ')">スマッシュ</button>
+          <button class="quick-btn" onclick="append('r-bad','体力切れ ')">体力</button>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>次の試合で意識すること（1つだけ！）</label>
+        <input type="text" id="r-next" placeholder="最も優先すべきことを1つだけ書いてください">
+        <p class="coach-tip">🎾 コーチの鉄則：試合中の意識は1つだけ</p>
+      </div>
+
+      <!-- 技術指標（折りたたみ） -->
+      <div class="form-group full">
+        <button class="collapsible-toggle" onclick="toggleCollapsible(this)">
+          <span>📊 詳細データを入力する（任意）</span>
+          <span>▼</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="form-grid" style="margin-top:10px">
+            <div class="form-group">
+              <label>サーブ成功率(%)</label>
+              <input type="number" id="r-serve-in" placeholder="65" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>ネットポイント取得率(%)</label>
+              <input type="number" id="r-net-points" placeholder="70" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>リターンゲーム取得率(%)</label>
+              <input type="number" id="r-return-win" placeholder="40" min="0" max="100">
+            </div>
+            <div class="form-group">
+              <label>アンフォーストエラー数</label>
+              <input type="number" id="r-unforced" placeholder="12" min="0">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- コンディション -->
+      <div class="form-group full">
+        <div class="section-sub">💪 コンディション</div>
+      </div>
+      <div class="form-group">
+        <label>当日の手首状態</label>
+        <select id="r-wrist">
+          <option value="good">💚 問題なし</option>
+          <option value="mid">🟡 少し違和感</option>
+          <option value="bad">🔴 痛みあり</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>当日のコンディション（1〜5）</label>
+        <input type="number" id="r-cond" placeholder="4" min="1" max="5">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveMatch()">💾 試合を記録する</button>
+  </div>
+
+  <!-- 練習フォーム -->
+  <div id="form-practice" class="card" style="display:none">
+    <div class="card-title">🎾 練習を記録する</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>日付</label>
+        <input type="date" id="p2-date">
+      </div>
+      <div class="form-group">
+        <label>練習の種類</label>
+        <select id="p2-name">
+          <option>スクール</option>
+          <option>壁打ち</option>
+          <option>自主練</option>
+          <option>試合練習</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>練習時間（分）</label>
+        <input type="number" id="p2-duration" placeholder="90" min="0">
+      </div>
+      <div class="form-group">
+        <label>今日の練習テーマ</label>
+        <input type="text" id="p2-focus" placeholder="サーブのコース打ち分け">
+      </div>
+      <div class="form-group full">
+        <label>良かったこと・できたこと</label>
+        <textarea id="p2-good" placeholder="今日うまくできたこと..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>次の練習/試合で試すこと（1つだけ！）</label>
+        <input type="text" id="p2-next" placeholder="最も優先すべきことを1つだけ">
+        <p class="coach-tip">🎾 コーチの鉄則：試合中の意識は1つだけ</p>
+      </div>
+      <div class="form-group">
+        <label>手首状態</label>
+        <select id="p2-wrist">
+          <option value="good">💚 問題なし</option>
+          <option value="mid">🟡 少し違和感</option>
+          <option value="bad">🔴 痛みあり</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>コンディション（1〜5）</label>
+        <input type="number" id="p2-cond" placeholder="4" min="1" max="5">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="savePractice()">💾 練習を記録する</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 最近の記録</div>
+    <div id="match-history"></div>
+  </div>
+</div>
+
+<!-- ═══ 分析タブ ═══ -->
+<div id="tab-analysis" class="tab-content">
+
+  <!-- 自動インサイト -->
+  <div class="card">
+    <div class="card-title">⚡ 自動インサイト</div>
+    <div id="auto-insight-area">
+      <div class="empty">分析タブを開くと自動でインサイトが表示されます</div>
+    </div>
+  </div>
+
+  <!-- 前回の次やること チェック -->
+  <div id="prev-action-card" style="display:none">
+    <div class="action-check-wrap">
+      <div class="action-check-title">✅ 前回の「次やること」チェック</div>
+      <div class="action-check-q" id="prev-action-text"></div>
+      <div class="action-check-btns">
+        <button class="action-check-btn" onclick="selectActionCheck(this)">✅ できた</button>
+        <button class="action-check-btn" onclick="selectActionCheck(this)">△ 少しできた</button>
+        <button class="action-check-btn" onclick="selectActionCheck(this)">❌ できなかった</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- サマリー -->
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">総試合数</div></div>
+    <div class="stat-card"><div class="stat-num win-color" id="s-wins">0</div><div class="stat-lbl">勝利</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-rate">—</div><div class="stat-lbl">勝率</div></div>
+    <div class="stat-card"><div class="stat-num" id="s-streak">—</div><div class="stat-lbl">現在の連勝</div></div>
+  </div>
+
+  <!-- 勝率推移 -->
+  <div class="card">
+    <div class="card-title">📈 勝率の推移</div>
+    <div class="chart-wrap"><canvas id="win-chart"></canvas></div>
+  </div>
+
+  <!-- 相手スタイル別勝率 -->
+  <div class="card">
+    <div class="card-title">⚔️ 相手スタイル別の勝率</div>
+    <div id="opp-chart-wrap" class="chart-wrap"><canvas id="opp-chart"></canvas></div>
+    <div id="opp-chart-empty" class="empty" style="display:none">相手スタイルを記録すると表示されます</div>
+  </div>
+
+  <!-- 技術指標推移 -->
+  <div class="card">
+    <div class="card-title">📐 技術指標の推移</div>
+    <div id="tech-chart-wrap" class="chart-wrap"><canvas id="tech-chart"></canvas></div>
+    <div id="tech-chart-empty" class="empty" style="display:none">技術指標を記録すると表示されます</div>
+  </div>
+
+  <!-- コンディション相関 -->
+  <div class="card">
+    <div class="card-title">🔗 コンディション × 勝敗の相関</div>
+    <div id="corr-area"><div class="empty">試合を記録すると相関が表示されます</div></div>
+  </div>
+
+  <!-- AI詳細分析 -->
+  <div class="card">
+    <div class="card-title">🤖 AIパーソナル分析（詳細）</div>
+    <div id="ai-insight-area">
+      <div class="empty">「詳細分析」ボタンを押してください</div>
+    </div>
+    <button class="btn btn-primary" onclick="runAIAnalysis()" id="ai-btn" style="display:none">🤖 詳細分析する</button>
+  </div>
+</div>
+
+<!-- ═══ 発信タブ ═══ -->
+<div id="tab-post" class="tab-content">
+  <div class="card">
+    <div class="card-title">✍️ AIで投稿を生成する</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>投稿先</label>
+        <select id="p-type">
+          <option value="x-match">X — 試合報告</option>
+          <option value="x-growth">X — 成長の記録</option>
+          <option value="x-lesson">X — テニスで学んだこと</option>
+          <option value="note-report">note — 試合振り返り記事</option>
+          <option value="note-growth">note — 成長ストーリー</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ベースにする記録</label>
+        <select id="p-base" onchange="toggleManual()">
+          <option value="latest">最新の試合記録</option>
+          <option value="all">全体の成長記録</option>
+          <option value="manual">手動で入力</option>
+        </select>
+      </div>
+      <div class="form-group full" id="p-manual-wrap" style="display:none">
+        <label>伝えたい内容</label>
+        <textarea id="p-manual" placeholder="今日の気づき、感情、エピソードなど..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>文体・トーン</label>
+        <select id="p-tone">
+          <option value="casual">カジュアル（等身大・自然体）</option>
+          <option value="growth">成長視点（課題と改善にフォーカス）</option>
+          <option value="story">ストーリー型（読者を引き込む）</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="gen-btn" onclick="generateAIPost()">🤖 AIで生成する</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📄 生成された投稿</div>
+    <div class="ai-box" id="post-output">ここに生成された投稿が表示されます...</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-teal btn-half" onclick="copyPost()">📋 コピー</button>
+      <button class="btn btn-ghost btn-half" onclick="generateAIPost()">🔄 再生成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 健康タブ ═══ -->
+<div id="tab-health" class="tab-content">
+  <div class="card">
+    <div class="card-title">💪 今日のコンディション記録</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>日付</label>
+        <input type="date" id="h-date">
+      </div>
+      <div class="form-group">
+        <label>睡眠時間（時間）</label>
+        <input type="number" id="h-sleep" placeholder="7" step="0.5" min="3" max="12">
+      </div>
+      <div class="form-group">
+        <label>手首の状態</label>
+        <select id="h-wrist">
+          <option value="5">💚 問題なし</option>
+          <option value="3">🟡 少し違和感</option>
+          <option value="1">🔴 痛みあり</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>体のコンディション（1〜5）</label>
+        <input type="number" id="h-body" placeholder="4" min="1" max="5">
+      </div>
+      <div class="form-group full">
+        <label>ケア・食事メモ</label>
+        <input type="text" id="h-memo" placeholder="アイシング済み・おにぎり2個＋オイコス など">
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="append('h-memo','アイシング ')">アイシング</button>
+          <button class="quick-btn" onclick="append('h-memo','整体 ')">整体</button>
+          <button class="quick-btn" onclick="append('h-memo','ゼリー飲料 ')">ゼリー飲料</button>
+          <button class="quick-btn" onclick="append('h-memo','おにぎり2個 ')">おにぎり</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveHealth()">💾 記録する</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 コンディション推移</div>
+    <div class="chart-wrap"><canvas id="health-chart"></canvas></div>
+    <div id="health-history"></div>
+  </div>
+</div>
+
+<!-- ═══ コーチタブ ═══ -->
+<div id="tab-coach" class="tab-content">
+  <div class="card" style="padding-bottom:10px">
+    <div class="card-title">🎾 壁打ちコーチモード</div>
+    <p style="font-size:0.78rem;color:rgba(240,240,232,0.45);margin-bottom:14px;line-height:1.55">
+      AIコーチが質問から始めます。話すうちに課題と答えが見えてきます。
+    </p>
+
+    <!-- モード選択 -->
+    <div class="coach-mode-cards" id="coach-mode-select">
+      <div class="coach-mode-card" onclick="startCoachMode('prematch')">
+        <div class="coach-mode-icon">🏆</div>
+        <div class="coach-mode-label">試合前の作戦相談</div>
+        <div class="coach-mode-desc">次の試合の相手・会場・目標を整理</div>
+      </div>
+      <div class="coach-mode-card" onclick="startCoachMode('postmatch')">
+        <div class="coach-mode-icon">📋</div>
+        <div class="coach-mode-label">試合後の振り返り</div>
+        <div class="coach-mode-desc">結果・気づき・次への学びを深掘り</div>
+      </div>
+      <div class="coach-mode-card" onclick="startCoachMode('practice')">
+        <div class="coach-mode-icon">🎾</div>
+        <div class="coach-mode-label">練習メニューの相談</div>
+        <div class="coach-mode-desc">課題に合った練習を一緒に設計</div>
+      </div>
+      <div class="coach-mode-card" onclick="startCoachMode('mental')">
+        <div class="coach-mode-icon">💪</div>
+        <div class="coach-mode-label">メンタル・モチベーション</div>
+        <div class="coach-mode-desc">不安・スランプ・気持ちの整理</div>
+      </div>
+    </div>
+
+    <!-- チャット UI -->
+    <div class="coach-chat-area" id="coach-chat-area">
+      <div class="chat-header">
+        <span class="chat-mode-badge" id="chat-mode-badge">— モード —</span>
+        <button class="chat-reset-btn" onclick="resetCoach()">↺ リセット</button>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="chat-input"
+          placeholder="返答を入力… (Enter送信 / Shift+Enterで改行)"
+          rows="1"></textarea>
+        <button class="chat-send-btn" id="chat-send-btn" onclick="sendCoachMessage()">送信</button>
+      </div>
+    </div>
+
+    <button class="chat-summary-btn" id="chat-summary-btn" onclick="transferSummaryToRecord()">
+      📝 この会話のサマリーを記録タブに転記する
+    </button>
+  </div>
+</div>
+
+<!-- ═══ データタブ ═══ -->
+<div id="tab-data" class="tab-content">
+  <div class="card">
+    <div class="card-title">🔑 Claude API設定</div>
+    <div class="form-group" style="margin-bottom:10px">
+      <label>APIキー（AI機能に必要）</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-...">
+    </div>
+    <button class="btn btn-ghost" onclick="saveApiKey()" style="margin-top:0">💾 APIキーを保存</button>
+    <p style="font-size:0.72rem;color:rgba(240,240,232,0.35);margin-top:8px">※ APIキーはこのブラウザのlocalStorageにのみ保存されます</p>
+  </div>
+  <div class="card">
+    <div class="card-title">💾 データのバックアップ</div>
+    <p style="font-size:0.83rem;color:rgba(240,240,232,0.6);margin-bottom:14px;line-height:1.6">
+      ブラウザのデータはキャッシュクリアで消えます。<br>定期的にJSONファイルとしてバックアップしてください。
+    </p>
+    <button class="btn btn-primary" onclick="exportData()">📤 JSONでエクスポート</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()" style="margin-top:8px">📥 JSONからインポート</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+  <div class="card">
+    <div class="card-title">🗑️ データの管理</div>
+    <button class="btn btn-red" onclick="clearAll()" style="margin-top:0">全データを削除する</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════
+// DATA
+// ════════════════════════════
+let records = JSON.parse(localStorage.getItem('td_records') || '[]');
+let healthLog = JSON.parse(localStorage.getItem('td_health') || '[]');
+let winChart, oppChart, techChart, healthChartObj;
+let autoInsightDone = false;
+
+// v2からのマイグレーション
+(function() {
+  const v2 = JSON.parse(localStorage.getItem('td_matches') || '[]');
+  if (v2.length > 0 && records.length === 0) {
+    records = v2.map(m => ({
+      ...m,
+      recordType: 'match',
+      nextAction: m.next || '',
+      opponent: { style: '不明', level: '同レベル', weakness: '' },
+      stats: { serveIn: null, netPoints: null, returnWin: null, unforcedErrors: null }
+    }));
+    localStorage.setItem('td_records', JSON.stringify(records));
+  }
+})();
+
+// 日付初期値
+document.getElementById('r-date').value = today();
+document.getElementById('p2-date').value = today();
+document.getElementById('h-date').value = today();
+
+// APIキー読み込み
+const savedKey = localStorage.getItem('td_api_key') || '';
+if (savedKey) document.getElementById('api-key-input').value = savedKey;
+
+function today() { return new Date().toISOString().split('T')[0]; }
+function getApiKey() { return localStorage.getItem('td_api_key') || ''; }
+
+// ════════════════════════════
+// HELPERS
+// ════════════════════════════
+function fill(id, val) { document.getElementById(id).value = val; }
+function append(id, val) {
+  const el = document.getElementById(id);
+  el.value = el.value ? el.value + val : val;
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  localStorage.setItem('td_api_key', key);
+  alert('✅ APIキーを保存しました');
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'analysis') {
+    renderAnalysis();
+    runAutoInsight();
+  }
+  if (name === 'health') renderHealthTab();
+}
+
+function toggleManual() {
+  const v = document.getElementById('p-base').value;
+  document.getElementById('p-manual-wrap').style.display = v === 'manual' ? 'block' : 'none';
+}
+
+function toggleCollapsible(btn) {
+  const body = btn.nextElementSibling;
+  body.classList.toggle('open');
+  btn.querySelector('span:last-child').textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+
+function switchRecordType(type) {
+  document.getElementById('btn-match-type').classList.toggle('active', type === 'match');
+  document.getElementById('btn-practice-type').classList.toggle('active', type === 'practice');
+  document.getElementById('form-match').style.display = type === 'match' ? 'block' : 'none';
+  document.getElementById('form-practice').style.display = type === 'practice' ? 'block' : 'none';
+}
+
+function selectActionCheck(btn) {
+  document.querySelectorAll('.action-check-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+// ════════════════════════════
+// SCORE PARSER
+// ════════════════════════════
+function parseScore(scoreStr) {
+  if (!scoreStr) return { win: null };
+  const raw = scoreStr.trim().split(/\s+/);
+  let mySets = 0, oppSets = 0;
+  for (const s of raw) {
+    const tb = s.match(/[\[\(](\d+)-(\d+)[\]\)]/);
+    if (tb) {
+      const me = parseInt(tb[1]), opp = parseInt(tb[2]);
+      if (me > opp) mySets++; else oppSets++;
+      continue;
+    }
+    const parts = s.split('-');
+    if (parts.length === 2) {
+      const me = parseInt(parts[0]), opp = parseInt(parts[1]);
+      if (!isNaN(me) && !isNaN(opp)) {
+        if (me > opp) mySets++; else oppSets++;
+      }
+    }
+  }
+  return { win: mySets > oppSets };
+}
+
+// ════════════════════════════
+// SAVE MATCH
+// ════════════════════════════
+function saveMatch() {
+  const date = document.getElementById('r-date').value;
+  const name = document.getElementById('r-name').value.trim();
+  const scoreStr = document.getElementById('r-score').value.trim();
+  if (!date || !name || !scoreStr) { alert('日付・大会名・スコアは必須です！'); return; }
+
+  const parsed = parseScore(scoreStr);
+  const record = {
+    id: Date.now(),
+    date,
+    recordType: 'match',
+    name,
+    matchType: document.getElementById('r-type').value,
+    level: document.getElementById('r-level').value,
+    surface: document.getElementById('r-surface').value,
+    scoreStr,
+    win: parsed.win,
+    opponent: {
+      style: document.getElementById('r-opp-style').value,
+      level: document.getElementById('r-opp-level').value,
+      weakness: document.getElementById('r-opp-weakness').value.trim()
+    },
+    good: document.getElementById('r-good').value.trim(),
+    bad: document.getElementById('r-bad').value.trim(),
+    nextAction: document.getElementById('r-next').value.trim(),
+    stats: {
+      serveIn: parseInt(document.getElementById('r-serve-in').value) || null,
+      netPoints: parseInt(document.getElementById('r-net-points').value) || null,
+      returnWin: parseInt(document.getElementById('r-return-win').value) || null,
+      unforcedErrors: parseInt(document.getElementById('r-unforced').value) || null
+    },
+    wrist: document.getElementById('r-wrist').value,
+    cond: parseInt(document.getElementById('r-cond').value) || 3,
+    createdAt: new Date().toISOString()
+  };
+
+  records.unshift(record);
+  localStorage.setItem('td_records', JSON.stringify(records));
+  ['r-name','r-score','r-good','r-bad','r-next','r-opp-weakness',
+   'r-serve-in','r-net-points','r-return-win','r-unforced'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('r-cond').value = '';
+  autoInsightDone = false;
+  renderHistory();
+  alert(parsed.win ? '🎉 勝利を記録しました！' : '📝 記録完了。次は必ず取り返そう！');
+}
+
+// ════════════════════════════
+// SAVE PRACTICE
+// ════════════════════════════
+function savePractice() {
+  const date = document.getElementById('p2-date').value;
+  if (!date) { alert('日付を入力してください！'); return; }
+
+  const record = {
+    id: Date.now(),
+    date,
+    recordType: 'practice',
+    name: document.getElementById('p2-name').value,
+    duration: parseInt(document.getElementById('p2-duration').value) || 0,
+    focus: document.getElementById('p2-focus').value.trim(),
+    good: document.getElementById('p2-good').value.trim(),
+    nextAction: document.getElementById('p2-next').value.trim(),
+    wrist: document.getElementById('p2-wrist').value,
+    cond: parseInt(document.getElementById('p2-cond').value) || 3,
+    createdAt: new Date().toISOString()
+  };
+
+  records.unshift(record);
+  localStorage.setItem('td_records', JSON.stringify(records));
+  ['p2-focus','p2-good','p2-next'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('p2-duration').value = '';
+  document.getElementById('p2-cond').value = '';
+  renderHistory();
+  alert('🎾 練習を記録しました！');
+}
+
+// ════════════════════════════
+// RENDER HISTORY
+// ════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('match-history');
+  if (!records.length) { el.innerHTML = '<div class="empty">まだ記録がありません</div>'; return; }
+
+  const wIcon = { good:'💚', mid:'🟡', bad:'🔴' };
+  el.innerHTML = records.slice(0,10).map(r => {
+    if (r.recordType === 'practice') {
+      return `
+        <div class="match-item practice">
+          <div class="match-result-badge" style="color:var(--ball);font-size:0.75rem">練習</div>
+          <div class="match-info">
+            <div class="match-title">${r.name} <tag>練習</tag>${r.focus ? ' — ' + r.focus : ''}</div>
+            <div class="match-meta">${r.date}${r.duration ? ' ／ ' + r.duration + '分' : ''}</div>
+            ${r.good ? `<div class="match-meta" style="color:rgba(200,217,81,0.7)">✅ ${r.good.slice(0,40)}${r.good.length>40?'…':''}</div>` : ''}
+          </div>
+          <div class="match-cond ${r.cond>=4?'cond-good':r.cond<=2?'cond-bad':'cond-mid'}">${wIcon[r.wrist]||''} ${r.cond}/5</div>
+        </div>`;
+    } else {
+      return `
+        <div class="match-item ${r.win?'win':'lose'}">
+          <div class="match-result-badge">${r.win?'W':'L'}</div>
+          <div class="match-info">
+            <div class="match-title">${r.name} <tag>${r.matchType||r.type||''}</tag>${r.opponent&&r.opponent.style&&r.opponent.style!=='不明'?` <tag style="opacity:0.7">${r.opponent.style}</tag>`:''}</div>
+            <div class="match-meta">${r.scoreStr} ／ ${r.date} ／ ${r.surface||''}</div>
+            ${r.good ? `<div class="match-meta" style="color:rgba(200,217,81,0.7)">✅ ${r.good.slice(0,40)}${r.good.length>40?'…':''}</div>` : ''}
+          </div>
+          <div class="match-cond ${r.cond>=4?'cond-good':r.cond<=2?'cond-bad':'cond-mid'}">${wIcon[r.wrist]||''} ${r.cond}/5</div>
+        </div>`;
+    }
+  }).join('');
+}
+
+// ════════════════════════════
+// ANALYSIS
+// ════════════════════════════
+function renderAnalysis() {
+  const matchRecords = records.filter(r => r.recordType === 'match');
+  const total = matchRecords.length;
+  const wins = matchRecords.filter(m => m.win).length;
+  const rate = total > 0 ? Math.round(wins / total * 100) : 0;
+
+  let streak = 0;
+  for (const m of matchRecords) { if (m.win) streak++; else break; }
+
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-wins').textContent = wins;
+  document.getElementById('s-rate').textContent = total > 0 ? rate + '%' : '—';
+  document.getElementById('s-streak').textContent = streak > 0 ? streak + '🔥' : '0';
+
+  renderWinRateChart(matchRecords);
+  renderOpponentChart(matchRecords);
+  renderTechChart(matchRecords);
+  renderCorrelation(matchRecords);
+  renderPrevActionCheck(matchRecords);
+
+  if (total > 0) document.getElementById('ai-btn').style.display = 'flex';
+}
+
+function renderWinRateChart(matchRecords) {
+  const sorted = [...matchRecords].reverse();
+  const labels = [], rates = [];
+  let w = 0;
+  sorted.forEach((m, i) => {
+    if (m.win) w++;
+    labels.push(`#${i+1}`);
+    rates.push(Math.round(w / (i+1) * 100));
+  });
+  if (winChart) winChart.destroy();
+  const ctx = document.getElementById('win-chart').getContext('2d');
+  winChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '累計勝率(%)',
+        data: rates,
+        borderColor: '#c8d951',
+        backgroundColor: 'rgba(200,217,81,0.08)',
+        fill: true, tension: 0.4,
+        pointBackgroundColor: '#c8d951', pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: 'rgba(240,240,232,0.6)', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: 'rgba(240,240,232,0.4)' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: 'rgba(240,240,232,0.4)' }, grid: { color: 'rgba(255,255,255,0.04)' }, min: 0, max: 100 }
+      }
+    }
+  });
+}
+
+function renderOpponentChart(matchRecords) {
+  const styles = ['ベースライナー', 'オールラウンド', 'ネットプレーヤー'];
+  const withOpp = matchRecords.filter(m => m.opponent && m.opponent.style && m.opponent.style !== '不明');
+
+  if (!withOpp.length) {
+    document.getElementById('opp-chart-wrap').style.display = 'none';
+    document.getElementById('opp-chart-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('opp-chart-wrap').style.display = 'block';
+  document.getElementById('opp-chart-empty').style.display = 'none';
+
+  const rates = styles.map(s => {
+    const filtered = withOpp.filter(m => m.opponent.style === s);
+    if (!filtered.length) return null;
+    return Math.round(filtered.filter(m => m.win).length / filtered.length * 100);
+  });
+  const counts = styles.map(s => withOpp.filter(m => m.opponent.style === s).length);
+
+  if (oppChart) oppChart.destroy();
+  const ctx = document.getElementById('opp-chart').getContext('2d');
+  oppChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: styles.map((s, i) => counts[i] > 0 ? s + `\n(${counts[i]}試合)` : s),
+      datasets: [{
+        label: '勝率(%)',
+        data: rates,
+        backgroundColor: rates.map(d => d === null ? 'rgba(255,255,255,0.04)' : d >= 50 ? 'rgba(0,212,170,0.55)' : 'rgba(255,85,85,0.55)'),
+        borderColor: rates.map(d => d === null ? 'rgba(255,255,255,0.1)' : d >= 50 ? '#00d4aa' : '#ff5555'),
+        borderWidth: 1, borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.raw !== null ? `勝率: ${ctx.raw}%` : 'データなし' } }
+      },
+      scales: {
+        x: { ticks: { color: 'rgba(240,240,232,0.5)', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: 'rgba(240,240,232,0.4)' }, grid: { color: 'rgba(255,255,255,0.04)' }, min: 0, max: 100,
+             title: { display: true, text: '勝率(%)', color: 'rgba(240,240,232,0.4)' } }
+      }
+    }
+  });
+}
+
+function renderTechChart(matchRecords) {
+  const withStats = matchRecords.filter(m =>
+    m.stats && (m.stats.serveIn !== null || m.stats.netPoints !== null || m.stats.returnWin !== null)
+  );
+  if (!withStats.length) {
+    document.getElementById('tech-chart-wrap').style.display = 'none';
+    document.getElementById('tech-chart-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('tech-chart-wrap').style.display = 'block';
+  document.getElementById('tech-chart-empty').style.display = 'none';
+
+  const sorted = [...withStats].reverse();
+  const labels = sorted.map((m, i) => `#${i+1} ${m.date.slice(5)}`);
+  if (techChart) techChart.destroy();
+  const ctx = document.getElementById('tech-chart').getContext('2d');
+  techChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'サーブ成功率', data: sorted.map(m => m.stats.serveIn), borderColor: '#c8d951', backgroundColor: 'transparent', tension: 0.4, pointRadius: 4, spanGaps: true },
+        { label: 'ネットポイント取得率', data: sorted.map(m => m.stats.netPoints), borderColor: '#00d4aa', backgroundColor: 'transparent', tension: 0.4, pointRadius: 4, spanGaps: true },
+        { label: 'リターンゲーム取得率', data: sorted.map(m => m.stats.returnWin), borderColor: '#ff6b35', backgroundColor: 'transparent', tension: 0.4, pointRadius: 4, spanGaps: true }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: 'rgba(240,240,232,0.6)', font: { size: 10 } } } },
+      scales: {
+        x: { ticks: { color: 'rgba(240,240,232,0.4)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: 'rgba(240,240,232,0.4)' }, grid: { color: 'rgba(255,255,255,0.04)' }, min: 0, max: 100,
+             title: { display: true, text: '(%)', color: 'rgba(240,240,232,0.4)' } }
+      }
+    }
+  });
+}
+
+function renderCorrelation(matchRecords) {
+  const el = document.getElementById('corr-area');
+  const wc = matchRecords.filter(m => m.cond);
+  if (wc.length < 2) { el.innerHTML = '<div class="empty">コンディション付きの記録が2件以上になると表示されます</div>'; return; }
+
+  const goodCond = wc.filter(m => m.cond >= 4);
+  const badCond = wc.filter(m => m.cond <= 2);
+  const wristGood = wc.filter(m => m.wrist === 'good');
+  const wristBad = wc.filter(m => m.wrist === 'bad');
+
+  const pct = (arr) => arr.length ? Math.round(arr.filter(m=>m.win).length/arr.length*100)+'%' : '—';
+
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);border-radius:9px;padding:12px;text-align:center">
+        <div style="font-size:0.7rem;color:rgba(240,240,232,0.5);margin-bottom:4px">コンディション良（4-5）の勝率</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:1.6rem;color:var(--win)">${pct(goodCond)}</div>
+      </div>
+      <div style="background:rgba(255,85,85,0.08);border:1px solid rgba(255,85,85,0.2);border-radius:9px;padding:12px;text-align:center">
+        <div style="font-size:0.7rem;color:rgba(240,240,232,0.5);margin-bottom:4px">コンディション悪（1-2）の勝率</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:1.6rem;color:var(--lose)">${pct(badCond)}</div>
+      </div>
+      <div style="background:rgba(200,217,81,0.08);border:1px solid rgba(200,217,81,0.18);border-radius:9px;padding:12px;text-align:center">
+        <div style="font-size:0.7rem;color:rgba(240,240,232,0.5);margin-bottom:4px">💚 手首問題なしの勝率</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:1.6rem;color:var(--ball)">${pct(wristGood)}</div>
+      </div>
+      <div style="background:rgba(255,85,85,0.08);border:1px solid rgba(255,85,85,0.2);border-radius:9px;padding:12px;text-align:center">
+        <div style="font-size:0.7rem;color:rgba(240,240,232,0.5);margin-bottom:4px">🔴 手首痛みありの勝率</div>
+        <div style="font-family:'Oswald',sans-serif;font-size:1.6rem;color:var(--lose)">${pct(wristBad)}</div>
+      </div>
+    </div>`;
+}
+
+function renderPrevActionCheck(matchRecords) {
+  const card = document.getElementById('prev-action-card');
+  if (matchRecords.length < 2) { card.style.display = 'none'; return; }
+  const prev = matchRecords[1];
+  const prevAction = prev.nextAction || prev.next || '';
+  if (!prevAction) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  document.getElementById('prev-action-text').textContent =
+    `前回（${prev.date} ／ ${prev.name}）の「次やること」：「${prevAction}」`;
+  document.querySelectorAll('.action-check-btn').forEach(b => b.classList.remove('selected'));
+}
+
+// ════════════════════════════
+// AUTO INSIGHT
+// ════════════════════════════
+async function runAutoInsight() {
+  if (autoInsightDone) return;
+  autoInsightDone = true;
+
+  const matchRecords = records.filter(r => r.recordType === 'match');
+  const area = document.getElementById('auto-insight-area');
+
+  if (matchRecords.length === 0) {
+    area.innerHTML = '<div class="empty">試合を記録するとインサイトが表示されます</div>';
+    return;
+  }
+
+  area.innerHTML = `<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div>&nbsp;インサイトを生成中...</div>`;
+
+  try {
+    const insight = await fetchAutoInsight(matchRecords);
+    area.innerHTML = `
+      <div class="insight-card">
+        <div class="insight-label">💡 インサイト 1</div>
+        <div class="insight-text">${insight.insight1}</div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-label">💡 インサイト 2</div>
+        <div class="insight-text">${insight.insight2}</div>
+      </div>`;
+  } catch(e) {
+    renderFallbackInsight(matchRecords, area);
+  }
+}
+
+async function fetchAutoInsight(matchRecords) {
+  const apiKey = getApiKey();
+  if (!apiKey) throw new Error('No API key');
+
+  const total = matchRecords.length;
+  const wins = matchRecords.filter(m => m.win).length;
+  const rate = Math.round(wins / total * 100);
+  const recent3 = matchRecords.slice(0, 3).map(m => `${m.win?'勝':'負'}(${m.scoreStr})`).join(' → ');
+  const latestBad = matchRecords[0]?.bad || '—';
+  const lastNextAction = matchRecords[0]?.nextAction || matchRecords[0]?.next || '—';
+
+  const styles = ['ベースライナー', 'オールラウンド', 'ネットプレーヤー'];
+  const oppStats = styles.map(s => {
+    const f = matchRecords.filter(m => m.opponent?.style === s);
+    if (!f.length) return null;
+    return `${s}:${Math.round(f.filter(m=>m.win).length/f.length*100)}%(${f.length}試合)`;
+  }).filter(Boolean).join(' / ') || 'データなし';
+
+  const prompt = `あなたはプロのテニスコーチです。以下のデータから最重要の気づきを2点だけ、日本語で簡潔に教えてください（各1文）。
+
+プレイヤー：たけちゃん（社会人、シングルス再開2年目、Wilson Clash V3）
+強み：逆転力・メンタル安定・前でのプレー
+課題：序盤の主導権・サーブコース・アドサイドリターン
+
+[データ]
+総試合数: ${total}
+勝率: ${rate}%
+直近3試合: ${recent3}
+相手スタイル別勝率: ${oppStats}
+直近の課題: ${latestBad}
+前回の「次やること」: ${lastNextAction}
+
+JSON形式で返してください：{"insight1": "...", "insight2": "..."}`;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 300,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  const data = await res.json();
+  const text = data.content?.map(c => c.text || '').join('') || '';
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) return JSON.parse(m[0]);
+  throw new Error('parse error');
+}
+
+function renderFallbackInsight(matchRecords, area) {
+  const total = matchRecords.length;
+  const wins = matchRecords.filter(m => m.win).length;
+  const rate = Math.round(wins / total * 100);
+  const recent = matchRecords.slice(0, 3);
+  const recentWins = recent.filter(m => m.win).length;
+
+  let trend = '';
+  if (recent.length >= 2) {
+    if (recentWins === recent.length) trend = `直近${recent.length}試合は全勝！好調を維持しています。`;
+    else if (recentWins === 0) trend = `直近${recent.length}試合は連敗中。メンタルリセットして次に備えましょう。`;
+    else trend = `直近${recent.length}試合は${recentWins}勝${recent.length-recentWins}敗。累計勝率は${rate}%です。`;
+  } else {
+    trend = `累計勝率は${rate}%。継続して記録を積み上げましょう。`;
+  }
+
+  const styles = ['ベースライナー', 'オールラウンド', 'ネットプレーヤー'];
+  const oppData = styles.map(s => {
+    const f = matchRecords.filter(m => m.opponent?.style === s);
+    return f.length ? { style: s, wr: f.filter(m=>m.win).length/f.length, count: f.length } : null;
+  }).filter(Boolean);
+
+  let opp = '';
+  if (oppData.length >= 2) {
+    const best = oppData.reduce((a, b) => a.wr > b.wr ? a : b);
+    const worst = oppData.reduce((a, b) => a.wr < b.wr ? a : b);
+    opp = `${best.style}への勝率${Math.round(best.wr*100)}%と相性が良い一方、${worst.style}（${Math.round(worst.wr*100)}%）への対策が課題です。`;
+  } else {
+    const lastBad = matchRecords[0]?.bad;
+    opp = lastBad ? `直近の課題「${lastBad.slice(0,30)}」に引き続き取り組みましょう。` : '相手スタイルを記録すると、より具体的なインサイトが表示されます。';
+  }
+
+  area.innerHTML = `
+    <div class="insight-card">
+      <div class="insight-label">📊 最近のトレンド（ルールベース）</div>
+      <div class="insight-text">${trend}</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-label">⚔️ 相手別傾向</div>
+      <div class="insight-text">${opp}</div>
+    </div>`;
+}
+
+// ════════════════════════════
+// AI DETAIL ANALYSIS
+// ════════════════════════════
+async function runAIAnalysis() {
+  const btn = document.getElementById('ai-btn');
+  const area = document.getElementById('ai-insight-area');
+  const apiKey = getApiKey();
+
+  if (!apiKey) {
+    area.innerHTML = `<div class="empty" style="color:var(--accent)">APIキーが設定されていません。「データ」タブで設定してください。</div>`;
+    return;
+  }
+
+  btn.disabled = true;
+  area.innerHTML = `<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div>&nbsp;AIが分析中...</div>`;
+
+  const matchRecords = records.filter(r => r.recordType === 'match');
+  const total = matchRecords.length;
+  const wins = matchRecords.filter(m => m.win).length;
+  const rate = Math.round(wins / total * 100);
+
+  const recentMatches = matchRecords.slice(0, 5).map(m =>
+    `${m.date} ${m.name}(${m.matchType||''}) ${m.scoreStr} ${m.win?'勝':'負'} 相手:${m.opponent?.style||'—'} 良:${m.good||'—'} 課題:${m.bad||'—'} 次:${m.nextAction||m.next||'—'}`
+  ).join('\n');
+
+  const styles = ['ベースライナー', 'オールラウンド', 'ネットプレーヤー'];
+  const oppStats = styles.map(s => {
+    const f = matchRecords.filter(m => m.opponent?.style === s);
+    return f.length ? `${s}:${Math.round(f.filter(m=>m.win).length/f.length*100)}%(${f.length}試合)` : null;
+  }).filter(Boolean).join(' / ') || 'データなし';
+
+  const techData = matchRecords.slice(0,3).filter(m => m.stats?.serveIn !== null)
+    .map(m => `${m.date}: サーブ${m.stats.serveIn}% ネット${m.stats.netPoints}% リターン${m.stats.returnWin}%`)
+    .join('\n') || 'なし';
+
+  const prompt = `あなたはプロのテニスコーチです。以下のデータを詳しく分析してください。
+
+【プレイヤー】たけちゃん（竹内健）/ Wilson Clash V3 / シングルス再開2年目
+強み：逆転力・メンタル安定・前でのプレー
+課題：序盤の主導権・サーブコース・アドサイドリターン・スマッシュ
+
+【試合データ】${total}試合 / ${wins}勝 / 勝率${rate}%
+
+【相手スタイル別勝率】${oppStats}
+
+【直近の試合】
+${recentMatches}
+
+【技術指標】${techData}
+
+以下3点について具体的・実践的に（日本語・500字以内）：
+1. データから見えるたけちゃんの現在地
+2. 今すぐ改善すべき最優先課題（1〜2点に絞る）
+3. 次の試合に向けた具体的なアクション`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('') || 'エラーが発生しました';
+    area.innerHTML = `
+      <div style="background:rgba(200,217,81,0.07);border:1px solid rgba(200,217,81,0.2);border-radius:10px;padding:14px">
+        <div style="font-size:0.72rem;color:var(--ball);letter-spacing:0.1em;font-family:'Oswald',sans-serif;margin-bottom:10px">🤖 AIパーソナル分析</div>
+        <div style="font-size:0.85rem;line-height:1.75;white-space:pre-wrap">${text}</div>
+      </div>`;
+  } catch(e) {
+    area.innerHTML = `<div class="empty" style="color:var(--lose)">API接続エラー: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+}
+
+// ════════════════════════════
+// AI POST GENERATION
+// ════════════════════════════
+async function generateAIPost() {
+  const btn = document.getElementById('gen-btn');
+  const output = document.getElementById('post-output');
+  const apiKey = getApiKey();
+
+  if (!apiKey) {
+    output.textContent = 'APIキーが設定されていません。「データ」タブで設定してください。';
+    return;
+  }
+
+  btn.disabled = true;
+  output.innerHTML = '<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div>&nbsp;AIが生成中...</div>';
+
+  const type = document.getElementById('p-type').value;
+  const base = document.getElementById('p-base').value;
+  const tone = document.getElementById('p-tone').value;
+  const matchRecords = records.filter(r => r.recordType === 'match');
+  const total = matchRecords.length;
+  const wins = matchRecords.filter(m => m.win).length;
+  const rate = total > 0 ? Math.round(wins / total * 100) : 0;
+
+  let context = '';
+  if (base === 'latest' && matchRecords.length > 0) {
+    const m = matchRecords[0];
+    context = `直近の試合：${m.date} ${m.name}(${m.matchType||''}) スコア:${m.scoreStr} ${m.win?'勝利':'敗戦'}\n良かったこと:${m.good||'—'}\n課題:${m.bad||'—'}\n次やること:${m.nextAction||m.next||'—'}`;
+  } else if (base === 'all') {
+    context = `累計${total}試合、${wins}勝、勝率${rate}%。シングルス再開2年目。強み：逆転力・前でのプレー。課題：序盤の主導権・サーブのコース。`;
+  } else {
+    context = document.getElementById('p-manual').value;
+  }
+
+  const typeGuide = {
+    'x-match': 'X(Twitter)の試合報告ツイート（140字以内、ハッシュタグ含む）',
+    'x-growth': 'X(Twitter)の成長記録ツイート（140字以内、フォロワーが共感できる内容）',
+    'x-lesson': 'X(Twitter)のテニスから学んだこと投稿（140字以内、普遍的な気づき）',
+    'note-report': 'noteの試合振り返り記事（500〜800字、読者が共感できるストーリー形式）',
+    'note-growth': 'noteの成長ストーリー記事（500〜800字、再開から現在までの変化）'
+  };
+  const toneGuide = {
+    'casual': '等身大で自然体、飾らない言葉で',
+    'growth': '課題と改善にフォーカス、前向きに',
+    'story': '読者を引き込むストーリー形式で'
+  };
+
+  const prompt = `あなたはSNSコンテンツのプロです。以下の情報をもとに投稿を作成してください。
+
+【投稿者】高校・大学テニス部→2年前に社会人で再開→今年からシングルス大会出場中
+X: @take0327take（フォロワー約700名）/ Wilson Clash V3
+
+【コンテンツ情報】${context}
+
+【作成する投稿】種類：${typeGuide[type]}
+文体：${toneGuide[tone]}
+
+投稿文のみ返してください（説明・前置き不要）。`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('') || 'エラーが発生しました';
+    output.textContent = text;
+  } catch(e) {
+    output.textContent = `エラー: ${e.message}`;
+  }
+  btn.disabled = false;
+}
+
+function copyPost() {
+  const text = document.getElementById('post-output').textContent;
+  navigator.clipboard.writeText(text).then(() => alert('📋 コピーしました！'));
+}
+
+// ════════════════════════════
+// HEALTH
+// ════════════════════════════
+function saveHealth() {
+  const entry = {
+    id: Date.now(),
+    date: document.getElementById('h-date').value,
+    sleep: parseFloat(document.getElementById('h-sleep').value) || 0,
+    wrist: parseInt(document.getElementById('h-wrist').value),
+    body: parseInt(document.getElementById('h-body').value) || 3,
+    memo: document.getElementById('h-memo').value
+  };
+  healthLog.unshift(entry);
+  localStorage.setItem('td_health', JSON.stringify(healthLog));
+  document.getElementById('h-sleep').value = '';
+  document.getElementById('h-body').value = '';
+  document.getElementById('h-memo').value = '';
+  renderHealthTab();
+  alert('💪 記録しました！');
+}
+
+function renderHealthTab() {
+  if (!healthLog.length) return;
+  const sorted = [...healthLog].reverse().slice(-10);
+  if (healthChartObj) healthChartObj.destroy();
+  const ctx = document.getElementById('health-chart').getContext('2d');
+  healthChartObj = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sorted.map(h => h.date.slice(5)),
+      datasets: [
+        { label: '睡眠(h)', data: sorted.map(h => h.sleep), borderColor: '#00d4aa', backgroundColor: 'rgba(0,212,170,0.08)', tension: 0.4, fill: true, yAxisID: 'y' },
+        { label: 'コンディション', data: sorted.map(h => h.body), borderColor: '#c8d951', backgroundColor: 'transparent', tension: 0.4, yAxisID: 'y2' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: 'rgba(240,240,232,0.6)', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: 'rgba(240,240,232,0.4)' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: 'rgba(0,212,170,0.6)' }, grid: { color: 'rgba(255,255,255,0.04)' }, title: { display: true, text: '睡眠(h)', color: 'rgba(0,212,170,0.6)' } },
+        y2: { position: 'right', ticks: { color: 'rgba(200,217,81,0.6)' }, grid: { display: false }, min: 1, max: 5, title: { display: true, text: 'コンディション', color: 'rgba(200,217,81,0.6)' } }
+      }
+    }
+  });
+  const wMap = { 5: '💚 問題なし', 3: '🟡 違和感', 1: '🔴 痛みあり' };
+  document.getElementById('health-history').innerHTML = healthLog.slice(0, 5).map(h => `
+    <div class="match-item">
+      <div style="font-size:1.1rem">${h.wrist>=5?'💚':h.wrist>=3?'🟡':'🔴'}</div>
+      <div class="match-info">
+        <div class="match-title">${h.date} — 睡眠${h.sleep}h ／ コンディション${h.body}/5</div>
+        <div class="match-meta">${wMap[h.wrist]||'—'}${h.memo?' ／ '+h.memo:''}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ════════════════════════════
+// DATA BACKUP
+// ════════════════════════════
+function exportData() {
+  const data = { records, healthLog, exportedAt: new Date().toISOString(), version: '3.0' };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tennis_diary_${today()}.json`;
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.records) {
+        records = data.records;
+        localStorage.setItem('td_records', JSON.stringify(records));
+      } else if (data.matches) {
+        // v2インポート対応
+        records = data.matches.map(m => ({
+          ...m, recordType: 'match', nextAction: m.next || '',
+          opponent: { style: '不明', level: '同レベル', weakness: '' },
+          stats: { serveIn: null, netPoints: null, returnWin: null, unforcedErrors: null }
+        }));
+        localStorage.setItem('td_records', JSON.stringify(records));
+      }
+      if (data.healthLog) {
+        healthLog = data.healthLog;
+        localStorage.setItem('td_health', JSON.stringify(healthLog));
+      }
+      renderHistory();
+      alert('✅ インポート完了！');
+    } catch { alert('❌ ファイルの形式が正しくありません'); }
+  };
+  reader.readAsText(file);
+}
+
+function clearAll() {
+  if (!confirm('全データを削除しますか？この操作は元に戻せません。')) return;
+  records = []; healthLog = [];
+  localStorage.removeItem('td_records');
+  localStorage.removeItem('td_health');
+  renderHistory();
+  alert('🗑️ 削除しました');
+}
+
+// ════════════════════════════
+// COACH MODE
+// ════════════════════════════
+const COACH_SYSTEM_PROMPT = `あなたはたけちゃん（竹内健）専属のプロテニスコーチです。
+
+【プレイヤー情報】
+- 高校・大学テニス部計7年→社会人で中断→2年前にスクール再開
+- ラケット：Wilson Clash V3
+- 強み：逆転力・メンタル安定・ダブルスIQ・前でのプレー
+- 課題：序盤の主導権・サーブのコース一定・アドサイドリターン・スマッシュ
+- 今年からシングルス大会に出始めたばかり
+- コーチング500時間以上の経験あり（コーチングを受ける側としても深い）
+
+【コーチングスタイル】
+- 必ず「質問から始める」。答えを先に言わない
+- 1回のターンで質問は1つだけ
+- 短く・鋭く・具体的に
+- 必要に応じて松岡修造的な熱量で背中を押す
+- たけちゃんが自分で気づけるように問いを立てる
+- 最後に「今日の一言（アクション）」を1つだけ提示して締める`;
+
+const COACH_FIRST_MESSAGES = {
+  prematch:  '次の試合、いつ・どんな大会ですか？まず状況を教えてください。',
+  postmatch: '試合お疲れさまでした。結果を教えてもらえますか？スコアと、一言でいうと今日の試合はどうでしたか？',
+  practice:  '今一番気になっている課題は何ですか？試合で一番痛かった場面を思い出してください。',
+  mental:    '今、テニスに対してどんな気持ちですか？正直に教えてください。'
+};
+const COACH_MODE_LABELS = {
+  prematch:  '🏆 試合前の作戦相談',
+  postmatch: '📋 試合後の振り返り',
+  practice:  '🎾 練習メニューの相談',
+  mental:    '💪 メンタル・モチベーション'
+};
+
+let coachHistory = [];   // [{role, content}]
+let currentCoachMode = null;
+let coachTurnCount = 0;
+
+function startCoachMode(mode) {
+  currentCoachMode = mode;
+  coachHistory = [];
+  coachTurnCount = 0;
+
+  document.getElementById('coach-mode-select').style.display = 'none';
+  document.getElementById('chat-summary-btn').classList.remove('visible');
+  const chatArea = document.getElementById('coach-chat-area');
+  chatArea.classList.add('active');
+  document.getElementById('chat-mode-badge').textContent = COACH_MODE_LABELS[mode];
+  document.getElementById('chat-messages').innerHTML = '';
+
+  // コーチの最初の質問を表示
+  const firstMsg = COACH_FIRST_MESSAGES[mode];
+  appendCoachMessage(firstMsg);
+  coachHistory.push({ role: 'assistant', content: firstMsg });
+
+  document.getElementById('chat-input').focus();
+}
+
+function resetCoach() {
+  currentCoachMode = null;
+  coachHistory = [];
+  coachTurnCount = 0;
+  document.getElementById('coach-mode-select').style.display = 'grid';
+  document.getElementById('coach-chat-area').classList.remove('active');
+  document.getElementById('chat-summary-btn').classList.remove('visible');
+  document.getElementById('chat-messages').innerHTML = '';
+}
+
+function appendCoachMessage(text) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg coach';
+  div.innerHTML = `
+    <div class="coach-avatar">コ</div>
+    <div class="chat-bubble">${escapeHtml(text).replace(/\n/g,'<br>')}</div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function appendPlayerMessage(text) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg player';
+  div.innerHTML = `<div class="chat-bubble">${escapeHtml(text).replace(/\n/g,'<br>')}</div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function appendTypingIndicator() {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg coach';
+  div.id = 'chat-typing';
+  div.innerHTML = `
+    <div class="coach-avatar">コ</div>
+    <div class="chat-bubble">
+      <div class="chat-typing">
+        <div class="chat-typing-dot"></div>
+        <div class="chat-typing-dot"></div>
+        <div class="chat-typing-dot"></div>
+      </div>
+    </div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const t = document.getElementById('chat-typing');
+  if (t) t.remove();
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function sendCoachMessage() {
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send-btn');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    appendCoachMessage('APIキーが設定されていません。「データ」タブで設定してください。');
+    return;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  appendPlayerMessage(text);
+  coachHistory.push({ role: 'user', content: text });
+  coachTurnCount++;
+
+  sendBtn.disabled = true;
+  appendTypingIndicator();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 600,
+        system: COACH_SYSTEM_PROMPT,
+        messages: coachHistory
+      })
+    });
+
+    if (!res.ok) throw new Error(`API ${res.status}`);
+    const data = await res.json();
+    const reply = data.content?.map(c => c.text || '').join('') || 'エラーが発生しました';
+
+    removeTypingIndicator();
+    appendCoachMessage(reply);
+    coachHistory.push({ role: 'assistant', content: reply });
+
+    // 3ターン以上でサマリー転記ボタンを表示
+    if (coachTurnCount >= 3) {
+      document.getElementById('chat-summary-btn').classList.add('visible');
+    }
+  } catch(e) {
+    removeTypingIndicator();
+    appendCoachMessage(`申し訳ありません、接続エラーが発生しました（${e.message}）。しばらくしてから再試行してください。`);
+  }
+
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+async function transferSummaryToRecord() {
+  const apiKey = getApiKey();
+  const btn = document.getElementById('chat-summary-btn');
+  btn.textContent = '⏳ サマリーを生成中...';
+  btn.style.opacity = '0.6';
+
+  let summaryText = '';
+
+  if (apiKey && coachHistory.length >= 4) {
+    try {
+      const summaryPrompt = `以下のコーチングセッションを振り返り、次の形式で日本語200字以内でまとめてください。
+形式：「今日の気づき：〇〇。次やること：〇〇（1つだけ）。」
+
+会話：
+${coachHistory.map(m => `${m.role === 'assistant' ? 'コーチ' : 'たけちゃん'}：${m.content}`).join('\n')}`;
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 200,
+          messages: [{ role: 'user', content: summaryPrompt }]
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        summaryText = data.content?.map(c => c.text || '').join('') || '';
+      }
+    } catch(e) { /* fallback below */ }
+  }
+
+  if (!summaryText) {
+    // フォールバック：最後のコーチメッセージをそのまま使用
+    const lastCoach = [...coachHistory].reverse().find(m => m.role === 'assistant');
+    summaryText = lastCoach ? `【コーチング${COACH_MODE_LABELS[currentCoachMode]}】${lastCoach.content.slice(0,100)}` : 'コーチングセッション完了';
+  }
+
+  // 記録タブに切り替えて内容を転記
+  const tabs = document.querySelectorAll('.tab');
+  const contents = document.querySelectorAll('.tab-content');
+  tabs.forEach(t => t.classList.remove('active'));
+  contents.forEach(c => c.classList.remove('active'));
+  tabs[0].classList.add('active');
+  document.getElementById('tab-record').classList.add('active');
+
+  // 練習記録フォームに転記（コーチングは練習扱い）
+  switchRecordType('practice');
+  document.getElementById('p2-date').value = today();
+  document.getElementById('p2-name').value = 'スクール';
+
+  const focusEl = document.getElementById('p2-focus');
+  focusEl.value = COACH_MODE_LABELS[currentCoachMode];
+
+  const goodEl = document.getElementById('p2-good');
+  goodEl.value = summaryText;
+
+  // 「次やること」を抽出
+  const nextMatch = summaryText.match(/次やること[：:]\s*([^。\.]+)/);
+  if (nextMatch) {
+    document.getElementById('p2-next').value = nextMatch[1].trim();
+  }
+
+  btn.textContent = '✅ 転記しました！「記録」タブを確認してください';
+  btn.style.opacity = '1';
+}
+
+// Enterキー送信
+document.getElementById('chat-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendCoachMessage();
+  }
+  // 自動高さ調整
+  setTimeout(() => {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+  }, 0);
+});
+
+// ════════════════════════════
+// INIT
+// ════════════════════════════
+renderHistory();
+</script>
+</body>
+</html>
